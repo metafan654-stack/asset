@@ -394,17 +394,37 @@ function pickScreen(){state='pick';
  $('card').innerHTML=`<h2>STAGE ${stage} 돌파</h2><p>심연으로 내려가기 전에 힘을 하나 고른다.</p><div class="opts">${picks.map((u,i)=>`<button class="opt" data-i="${i}" type="button"><b>${u.n}</b><span>${u.d}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
  openAt=performance.now();for(const k in keys)keys[k]=false;document.activeElement?.blur?.();
  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(performance.now()-openAt>500)choose(picks[+b.dataset.i])});$('ov').hidden=false}
-function choose(u){if(state!=='pick')return;u.f();taken.push(u.id);stage++;
+function choose(u){if(state!=='pick')return;u.f();taken.push(u.id);if(EXP){expLoot();retScreen();return}goDeeper()}
+function goDeeper(){stage++;
  MOD=stage===LAST?{n:'군주의 방',d:'더 내려갈 곳은 없다. 군주를 쓰러뜨려라'}:pk(MODS);gen();roll()}
 function roll(){state='slot';slotReady=false;for(const k in keys)keys[k]=false;document.activeElement?.blur?.();const fin=MOD;$('card').innerHTML=`<h2>STAGE ${stage}</h2><p>이 층의 규칙이 정해진다</p><div class="reel spin" id="reel">?</div><p id="rd">&nbsp;</p><button class="btn" id="go" type="button" hidden>내려간다</button>`;$('ov').hidden=false;
  let n=0;const names=MODS.map(m=>m.n);const iv=setInterval(()=>{n++;$('reel').textContent=names[n%names.length];snd(300+n*25,.03,'square',.02);
   if(n>=16){clearInterval(iv);$('reel').textContent=fin.n;$('reel').classList.remove('spin');$('rd').textContent=fin.d;snd(880,.2,'triangle',.05);const b=$('go');b.hidden=false;slotReady=true;b.onclick=descend}},stage===LAST?20:70)}
 function descend(){if(state!=='slot'||!slotReady)return;state='play';$('ov').hidden=true;document.activeElement?.blur?.()}
-function end(win){state=win?'win':'dead';let best=0;const score=stage*100+P.gold*2+kills*5;try{best=+localStorage.getItem('abyss-side-best')||0;if(score>best)localStorage.setItem('abyss-side-best',score)}catch(e){}
+function end(win){if(EXP){state='done';setTimeout(()=>finish(win,win),win?300:700);return}state=win?'win':'dead';let best=0;const score=stage*100+P.gold*2+kills*5;try{best=+localStorage.getItem('abyss-side-best')||0;if(score>best)localStorage.setItem('abyss-side-best',score)}catch(e){}
  if(win)[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.2,'square',.05),i*140));
  setTimeout(()=>card(win?'승리!':'쓰러졌다',win?'심연의 군주가 무너지고, 성채 끝에 처음으로 빛이 든다.':`STAGE ${stage}에서 모험이 끝났다.`,`처치 ${kills} · 금화 ${P.gold}<br>점수 ${score}${score>best?' — 새 최고 기록!':` (최고 ${best})`}`,'다시 도전'),win?300:700)}
 function card(h,p,extra,btn){$('card').innerHTML=`<h2></h2><p></p><p>${extra}</p><button class="btn" id="go" type="button"></button><small>층마다 슬롯이 규칙을 정한다. 정예 적의 구슬로 능력을 훔치고, 상자와 제단에서 무기를 바꿔라. Enter로 시작.</small>`;
  $('card').querySelector('h2').textContent=h;$('card').querySelector('p').textContent=p;$('go').textContent=btn;$('go').onclick=start;$('ov').hidden=false;openAt=performance.now();document.activeElement?.blur?.()}
+// ---- expedition bridge: the village opens this page in a frame and trades loot with it ----
+let EXP=null,expRes=null;
+addEventListener('message',e=>{const d=e.data;if(e.source!==window.parent||window.parent===window||!d||d.type!=='abyss-start'||EXP)return;EXP={w:d.w&&typeof d.w==='object'?d.w:null,day:+d.day||1};expStart()});
+function expStart(){newRun();if(EXP.w&&WP[EXP.w.b]&&RAR[EXP.w.r]){const w=JSON.parse(JSON.stringify(EXP.w));delete w.stack;w.mods=(w.mods||[]).filter(m=>AFX[m.id]);if(w.leg&&!LEG[w.leg])delete w.leg;if(w.cur&&!CUR[w.cur])delete w.cur;equip(w)}
+ P.seeds={seedH:0,seedB:0,seedM:0};floats=[];state='play';$('ov').hidden=true;float(P.x,P.y-14,`${EXP.day}일째 원정`,'#f2b340');snd(392,.1);hud()}
+const SEEDN={seedH:'약초 씨앗',seedB:'열매 씨앗',seedM:'달빛꽃 씨앗'};
+const seedTxt=o=>Object.keys(SEEDN).filter(k=>o[k]).map(k=>`${SEEDN[k]} ${o[k]}`).join(', ')||'없음';
+function expLoot(){const n=1+(stage>=3?1:0);for(let i=0;i<n;i++)P.seeds[pk(stage>=2?['seedH','seedB','seedM']:['seedH','seedB'])]++}
+function retScreen(){state='ret';
+ $('card').innerHTML=`<h2>STAGE ${stage} 돌파</h2><p>원정 가방 · 금화 ${P.gold} · 씨앗: ${seedTxt(P.seeds)} · 봉인 ${P.bag.length}</p><div class="opts"><button class="opt" data-i="1" type="button"><b>마을로 귀환</b><span>모은 금화·씨앗·지금 든 무기를 가지고 돌아간다</span><kbd>1</kbd></button><button class="opt" data-i="2" type="button"><b>더 깊이 내려간다</b><span>STAGE ${stage+1}${stage+1===LAST?' · 군주의 방':''} · 쓰러지면 대부분을 잃는다</span><kbd>2</kbd></button></div>`;
+ openAt=performance.now();for(const k in keys)keys[k]=false;document.activeElement?.blur?.();
+ $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>retAct(+b.dataset.i));$('ov').hidden=false}
+function retAct(i){if(state!=='ret'||performance.now()-openAt<500)return;if(i===1)finish(true,false);else if(i===2){state='pick';goDeeper()}}
+function finish(ok,boss){state='done';if(boss){P.seeds.seedM+=2}const salv=ok?P.bag.length*12:0,g=(ok?P.gold:Math.floor(P.gold*.3))+salv,seeds=ok?P.seeds:{seedH:0,seedB:0,seedM:0},w=ok&&P.it?P.it:EXP.w;
+ expRes={type:'abyss-result',ok,boss:!!boss,gold:g,seeds,w:w?JSON.parse(JSON.stringify(w)):null,wn:w?wName(w):WP.sword.n,wc:w?RAR[w.r].c:RAR[0].c,depth:stage,kills};if(expRes.w)delete expRes.w.stack;
+ $('card').innerHTML=`<h2></h2><p></p><p>${ok?`금화 ${g}${salv?` (못 연 봉인 ${P.bag.length}개를 판 ${salv}G 포함)`:''} · 씨앗: ${seedTxt(seeds)}<br>무기: <b style="color:${expRes.wc}">${wName(w||{b:'sword',r:0,mods:[]})}</b>`:`금화 ${g}만 건졌다 · 씨앗과 새로 얻은 무기는 잃었다`}</p><button class="btn" id="go" type="button">마을로 돌아간다</button><small>Enter로 계속</small>`;
+ $('card').querySelector('h2').textContent=boss?'군주를 쓰러뜨렸다':ok?'무사히 귀환':'쓰러졌다…';$('card').querySelector('p').textContent=ok?`STAGE ${stage}까지 내려갔다 돌아왔다. 처치 ${kills}`:`STAGE ${stage}에서 쓰러져 마을 사람들에게 끌려 돌아왔다.`;
+ $('go').onclick=sendBack;$('ov').hidden=false;openAt=performance.now();for(const k in keys)keys[k]=false;document.activeElement?.blur?.()}
+function sendBack(){if(state!=='done'||performance.now()-openAt<500)return;state='sent';window.parent.postMessage(expRes,'*')}
 function start(){if(performance.now()-openAt<500)return;newRun();state='play';$('ov').hidden=true;snd(392,.1)}
 function hud(){$('hpb').style.width=(P.hp/P.max*100)+'%';$('hpt').textContent=`${P.hp}/${P.max}`;$('stg').textContent=stage;$('gold').textContent=P.gold;$('seal').textContent=P.bag.length;$('modt').textContent=MOD.n||'';const rk=rank();$('sty').innerHTML=P.combo>=2?`<b style="color:${RC[rk]||'#efe6dc'}">${RK[rk][1]}</b><span>${P.combo} HIT</span>`:'';
  const b=ents.find(e=>e.k==='boss');$('boss').hidden=!b;if(b)$('bhp').style.width=Math.max(0,b.hp/b.max*100)+'%';
@@ -491,6 +511,8 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(state==='altar'){if(KC[e.code]||e.code==='Enter')e.preventDefault();if(/^Digit[1-3]$/.test(e.code)&&!e.repeat)altarAct(+e.code[5]);return}
  if(state==='pick'){if(/^Digit[1-4]$/.test(e.code)&&!e.repeat&&performance.now()-openAt>500){const u=picks[+e.code[5]-1];if(u){e.preventDefault();choose(u)}}if(KC[e.code])e.preventDefault();return}
  if(state==='slot'){if(KC[e.code]||e.code==='Enter')e.preventDefault();if(e.code==='Enter'&&!e.repeat)descend();return}
+ if(state==='ret'){if(KC[e.code]||e.code==='Enter')e.preventDefault();if(/^Digit[12]$/.test(e.code)&&!e.repeat)retAct(+e.code[5]);return}
+ if(state==='done'||state==='sent'){if(KC[e.code]||e.code==='Enter')e.preventDefault();if(e.code==='Enter'&&!e.repeat)sendBack();return}
  if(state==='title'||state==='dead'||state==='win'){if(e.code==='Enter'&&!e.repeat){e.preventDefault();start()}return}
  const a=KC[e.code];if(!a||state!=='play'&&state!=='ending')return;e.preventDefault();press(a)});
 addEventListener('keyup',e=>{const a=KC[e.code];if(a)release(a)});
@@ -503,6 +525,7 @@ newRun();
 let best=0;try{best=+localStorage.getItem('abyss-side-best')||0}catch(e){}
 card('심연의 계단','횃불이 꺼져 가는 성채를 여섯 구역 가로질러, 가장 깊은 방의 심연의 군주를 쓰러뜨려라.',`층 규칙 9 · 봉인 유물과 심연의 제단 · 무기 7종 × 등급 6 · 옵션 15 · 전설 5 · 저주 4 · 훔치는 능력 8 · 강화 16${best?`<br>최고 점수 ${best}`:''}`,'모험 시작');
 requestAnimationFrame(loop);
+try{if(window.parent!==window)window.parent.postMessage({type:'abyss-hello'},'*')}catch(e){}
 });
 }
 </script>
