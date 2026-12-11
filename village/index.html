@@ -22,7 +22,7 @@ header p{margin:0;color:var(--dim)}
 main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
 .stage{position:relative;height:clamp(340px,68vh,700px);background:#07040a;border:4px solid var(--edge);border-radius:6px;box-shadow:0 0 0 4px #120c16,0 18px 40px #000a;overflow:hidden;touch-action:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.hud{position:absolute;left:12px;top:10px;right:12px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;pointer-events:none;text-shadow:0 2px 0 #000}
+.hud{position:absolute;left:12px;top:10px;right:92px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;pointer-events:none;text-shadow:0 2px 0 #000}
 .bar{position:relative;width:min(200px,36vw);height:18px;background:#0a070d;border:2px solid #000;border-radius:3px;overflow:hidden;box-shadow:0 0 0 2px var(--edge)}
 .bar i{display:block;height:100%;background:linear-gradient(#ff6b74,var(--red) 60%,#9b2232);transition:width .15s}
 .bar.fire i{background:linear-gradient(#ffd27a,var(--amber) 60%,#9b5a12)}
@@ -35,6 +35,7 @@ main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
 .build button b{display:block;color:var(--amber);font-weight:400}.build button small{color:var(--dim);font-size:13px}
 .build button:disabled{opacity:.45;cursor:default}
 .build button:not(:disabled):hover{border-color:var(--amber)}
+#spd{position:absolute;right:10px;top:8px;z-index:2;font:15px Silkscreen,monospace;color:var(--ink);background:#0009;border:2px solid var(--edge);border-radius:4px;min-height:36px;min-width:72px;padding:0 10px;cursor:pointer}#spd.fast{color:#1a0f05;background:var(--amber);border-color:var(--amber)}
 #night{position:absolute;right:12px;bottom:14px;z-index:2;font:inherit;font-size:17px;color:#1a0f05;background:var(--amber);border:0;border-radius:4px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:0 4px 0 #8a5a12}
 #night[hidden]{display:none}
 .ov{position:absolute;inset:0;display:grid;place-items:center;background:#07040acc;padding:16px;text-align:center;z-index:3;overflow:auto}
@@ -68,14 +69,14 @@ main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
    <span class="tag">DAY <b id="day">1</b>/3</span><span class="tag">GOLD <b id="gold">0</b></span><span class="tag" id="phase"></span>
   </div>
   <div class="build" id="build" hidden></div>
-  <button id="night" type="button" hidden>밤 맞이하기</button>
+  <button id="night" type="button" hidden>밤 맞이하기</button><button id="spd" type="button" aria-label="게임 속도">▶ 1x</button>
   <div class="ov" id="ov"><div class="card" id="card"></div></div>
  </div>
  <div class="pad" id="pad">
   <div id="stick"><div id="knob"></div></div>
   <div><button data-k="dash">대시</button><button data-k="atk">공격</button></div>
  </div>
- <div class="info"><span>이동 WASD / 방향키 · 공격 X / J (연타 3단 콤보) · 대시 Shift / K · 건설·강화: 받침돌 위에서 1 / 2 · 밤 맞이하기 Enter</span></div>
+ <div class="info"><span>이동 WASD / 방향키 · 공격 X / J (연타 3단 콤보) · 대시 Shift / K · 건설·강화: 받침돌 위에서 1 / 2 · 밤 맞이하기 Enter · 배속 F</span></div>
 </main>
 <script>
 {
@@ -112,7 +113,8 @@ const hs=(x,y,n)=>{let h=(x*374761393+y*668265263+n*982451653)|0;h=Math.imul(h^(
 
 const cv=$('cv'),ctx=cv.getContext('2d'),mc=document.createElement('canvas'),lightC=document.createElement('canvas'),lx=lightC.getContext('2d');
 let map,dist,P,ents,bolts,pulses,parts,floats,slots,queue,fireHP,gold,day,phase,dayT,nightT,kills,state='title',stop=0,shake=0,tick=0,S=3,VW=0,VH=0,cam={x:0,y:0},muted=false,AC=null,openAt=0,curSlot=null;
-const keys={},hit={},joy={x:0,y:0};
+const keys={},hit={},joy={x:0,y:0};let speed=1;
+function setSpeed(v){speed=v;const b=$('spd');b.textContent=(v>1?'▶▶ ':'▶ ')+v+'x';b.classList.toggle('fast',v>1)}
 
 function snd(f,d=.08,type='square',v=.04){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*.6),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 
@@ -308,7 +310,7 @@ function render(t){if(!map)return;ctx.imageSmoothingEnabled=false;const vw=VW/S,
  if(state==='play'&&fireHP/FIRE_MAX<.3){ctx.fillStyle=`rgba(200,20,40,${.08+.06*Math.sin(t/200)})`;ctx.fillRect(0,0,VW,VH)}
  cam.x=ox;cam.y=oy}
 let acc=0,last=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(100,t-last);last=t;if(state==='play'){acc+=dt;while(acc>=1000/60){update();acc-=1000/60}}else acc=0;render(t)}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(100,t-last);last=t;if(state==='play'){acc+=dt*speed;while(acc>=1000/60&&state==='play'){update();acc-=1000/60}}else acc=0;render(t)}
 
 // ---- input ----
 const KC={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',KeyX:'atk',KeyJ:'atk',ShiftLeft:'dash',ShiftRight:'dash',KeyK:'dash',Space:'dash',Digit1:'b1',Digit2:'b2'};
@@ -316,10 +318,12 @@ const press=a=>{if(!keys[a])hit[a]=true;keys[a]=true},release=a=>{keys[a]=false}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(state!=='play'){if(e.code==='Enter'&&!e.repeat&&cardFn){e.preventDefault();cardFn()}else if(KC[e.code])e.preventDefault();return}
  if(e.code==='Enter'&&!e.repeat){e.preventDefault();startNight();return}
+ if(e.code==='KeyF'&&!e.repeat){e.preventDefault();cycleSpeed();return}
  const a=KC[e.code];if(!a)return;e.preventDefault();if(!e.repeat)press(a)});
 addEventListener('keyup',e=>{const a=KC[e.code];if(a)release(a)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 $('night').onclick=()=>{startNight();$('night').blur()};
+const cycleSpeed=()=>setSpeed(speed===1?2:speed===2?3:1);$('spd').onclick=()=>{cycleSpeed();$('spd').blur()};
 document.querySelectorAll('.pad button').forEach(b=>{const a=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('on');press(a)});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{b.classList.remove('on');release(a)});b.addEventListener('contextmenu',e=>e.preventDefault())});
 {const st=$('stick'),kn=$('knob');let id=null;const set=e=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy.x=Math.abs(dx)<.15?0:dx;joy.y=Math.abs(dy)<.15?0:dy;kn.style.transform=`translate(${dx*R*.6}px,${dy*R*.6}px)`};
