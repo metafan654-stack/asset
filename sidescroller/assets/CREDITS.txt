@@ -1,0 +1,5 @@
+Gothicvania Church Pack
+Artwork created by Luis Zuno (@ansimuz) - https://ansimuz.itch.io / https://opengameart.org/content/gothicvania-church-pack
+License: Public domain (CC0). Free to use for personal or commercial projects. Credit is not required but appreciated.
+
+Files: player.png, ghoul.png, wizard.png, angel.png, fireball.png, death.png, tileset.png, backgrounds.png
