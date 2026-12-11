@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>심연의 계단</title>
-<meta name="claude:search" content="Dark fantasy pixel-art game that joins a top-down village and a side-scrolling dungeon: by day talk to two heroines, farm and build towers, or descend the abyss stairs on an expedition for gold, seeds and graded weapons; by night fight beside your towers to keep the village flame alive.">
+<meta name="claude:search" content="Dark fantasy pixel-art game that joins a top-down village and a side-scrolling dungeon, told in chapters over endless days: by day talk to two heroines, farm, build four kinds of towers or descend the abyss stairs for gold, seeds and graded weapons; by night fight beside your towers to keep the village flame alive.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen&display=swap">
 <style>
@@ -29,7 +29,8 @@ main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
 .bar span{position:absolute;inset:0;display:grid;place-items:center;font:12px Silkscreen,'Do Hyeon',monospace}
 .tag{font:14px Silkscreen,'Do Hyeon',monospace;white-space:nowrap}.tag b{color:var(--amber);font-weight:400}
 #phase{color:#ff8a8f}#phase.day{color:var(--amber)}
-.build{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+.build{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:2;width:max-content;max-width:calc(100% - 180px)}
+#goal{pointer-events:auto;cursor:pointer;color:var(--ink);background:#000a;border:2px solid var(--edge);border-radius:4px;padding:2px 8px;min-height:28px}#goal.ready{color:#1a0f05;background:var(--amber);border-color:var(--amber)}
 .build[hidden]{display:none}
 .build button{font:inherit;font-size:16px;color:var(--ink);background:#150f1bee;border:3px solid var(--edge);border-radius:6px;padding:6px 12px;min-height:44px;cursor:pointer;text-align:center;line-height:1.2}
 .build button b{display:block;color:var(--amber);font-weight:400}.build button small{color:var(--dim);font-size:13px}
@@ -63,8 +64,8 @@ main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
 #expx{position:fixed;left:10px;bottom:10px;z-index:51;font:inherit;font-size:14px;color:var(--dim);background:#000b;border:2px solid var(--edge);border-radius:4px;padding:6px 10px;min-height:36px;cursor:pointer}
 @media(max-width:520px){.stage canvas.por{width:72px;height:72px}.card h2{font-size:27px}}
 @media(pointer:coarse),(max-width:700px){.pad{display:flex}.stage{height:auto;aspect-ratio:1/1;max-height:60vh;min-height:240px}}
-@media(max-width:700px){.build{left:8px;right:8px;transform:none;bottom:64px;justify-content:center}.build button{font-size:15px;padding:4px 10px}.build button small{display:none}#night{right:8px;bottom:8px;font-size:15px;min-height:44px;padding:6px 12px}}
-@media(max-width:600px){.pad button{width:56px;height:56px;font-size:15px}#stick{width:104px;height:104px}}
+@media(max-width:700px){.build{left:8px;right:8px;transform:none;bottom:64px;justify-content:center;width:auto;max-width:none}.build button{font-size:15px;padding:4px 10px}.build button small{display:none}#night{right:8px;bottom:8px;font-size:15px;min-height:44px;padding:6px 12px}}
+@media(max-width:600px){.tag{font-size:12px}.hud{gap:3px 9px}#goal{min-height:24px;padding:1px 6px}.bar{height:15px}.pad button{width:56px;height:56px;font-size:15px}#stick{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
@@ -76,7 +77,7 @@ main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
   <div class="hud">
    <div class="bar fire"><i id="fb"></i><span id="ft">성화 200</span></div>
    <div class="bar"><i id="hb"></i><span id="ht">40/40</span></div>
-   <span class="tag">DAY <b id="day">1</b>/3</span><span class="tag">GOLD <b id="gold">0</b></span><span class="tag">약초 <b id="herb">0</b></span><span class="tag" id="wpn"></span><span class="tag" id="phase"></span>
+   <button class="tag" id="goal" type="button"></button><span class="tag">DAY <b id="day">1</b></span><span class="tag">GOLD <b id="gold">0</b></span><span class="tag">약초 <b id="herb">0</b></span><span class="tag" id="wpn"></span><span class="tag" id="phase"></span>
   </div>
   <div class="build" id="build" hidden></div>
   <button id="night" type="button" hidden>밤 맞이하기</button><button id="spd" type="button" aria-label="게임 속도">▶ 1x</button>
@@ -86,7 +87,7 @@ main{padding:0 max(3vw,14px) 24px;max-width:1320px;margin:auto}
   <div id="stick"><div id="knob"></div></div>
   <div><button data-k="herb">약초</button><button data-k="dash">대시</button><button data-k="atk">공격</button></div>
  </div>
- <div class="info"><span>이동 WASD / 방향키 · 공격 X / J (연타 3단 콤보) · 대시 Shift / K · 상호작용: 가까이 가서 1 / 2 / 3 · 약초 Q · 밤 맞이하기 Enter · 배속 F</span></div>
+ <div class="info"><span>이동 WASD / 방향키 · 공격 X / J (연타 3단 콤보) · 대시 Shift / K · 상호작용: 가까이 가서 1~4 · 약초 Q · 목표 G · 밤 맞이하기 Enter · 배속 F</span></div>
 </main>
 <script>
 {
@@ -120,9 +121,39 @@ for(const k in SPR)for(const wh of[0,1]){const c=document.createElement('canvas'
 // ---- content tables ----
 const ET={ghoul:{n:'구울',hp:14,spd:.42,dmg:4,fd:3,r:6,g:3,sc:2,wind:22},bat:{n:'박쥐',hp:6,spd:.8,dmg:2,fd:2,r:5,g:2,sc:2,fly:1},
  brute:{n:'거대 구울',hp:60,spd:.28,dmg:10,fd:8,r:9,g:10,sc:3,heavy:1,wind:34},boss:{n:'심연의 사자',hp:300,spd:.3,dmg:16,fd:20,r:12,g:60,sc:4,heavy:1,wind:40}};
-const TW={relic:{n:'성물 탑',d:'가까운 적에게 마력탄',cost:30,up:45,lv:[{dmg:5,cd:40,rg:88},{dmg:9,cd:28,rg:104}]},
- ward:{n:'결계석',d:'주변 적에게 피해와 둔화',cost:40,up:50,lv:[{dmg:3,cd:75,rg:44},{dmg:6,cd:60,rg:58}]}};
-const NIGHTS=[{dur:2400,list:{ghoul:10,bat:4}},{dur:2700,list:{ghoul:16,bat:8,brute:3}},{dur:3000,list:{ghoul:22,bat:10,brute:5},boss:1}];
+const TW={relic:{n:'성물 탑',d:'가까운 적에게 마력탄',cost:30,up:[45,90],lv:[{dmg:5,cd:40,rg:88},{dmg:9,cd:28,rg:104},{dmg:14,cd:22,rg:120}]},
+ ward:{n:'결계석',d:'주변 적에게 피해와 둔화',cost:40,up:[50,95],lv:[{dmg:3,cd:75,rg:44},{dmg:6,cd:60,rg:58},{dmg:10,cd:50,rg:70}]},
+ brazier:{n:'화염 화로',d:'주변 적에게 불을 붙인다',cost:45,up:[60,110],lv:[{dmg:2,cd:60,rg:52,bt:3},{dmg:3,cd:50,rg:60,bt:4},{dmg:5,cd:40,rg:70,bt:5}]},
+ catapult:{n:'투석기',d:'멀리 있는 무리에 바위 (지상만)',cost:60,up:[80,140],lv:[{dmg:14,cd:120,rg:150,sp:26},{dmg:22,cd:105,rg:165,sp:30},{dmg:34,cd:90,rg:180,sp:34}]}};
+// endless nights: threat grows with the day and the chapter
+const threat=()=>day+(ch-1)*2;
+function nightPlan(boss){const T=threat(),br=Math.floor((T-1)*1.2),l={ghoul:7+3*T,bat:2+2*T};if(br>0)l.brute=br;
+ return{dur:Math.min(3600,2300+120*T),list:boss?{ghoul:Math.ceil(l.ghoul*.6),bat:Math.ceil(l.bat*.6),brute:Math.max(1,Math.ceil(br*.5))}:l,boss}}
+// ---- chapters and story ----
+const GOALS={1:[{t:'던전 3구역 도달',f:()=>maxDepth>=3},{t:'방어 시설 3개 세우기',f:()=>slots.filter(s=>s.t).length>=3},{t:'세라 또는 리엔 호감 Lv1',f:()=>lvl(NS)>=1||lvl(NR)>=1}]};
+const CHN={1:'마지막 불',2:'교단의 그림자'};
+const SCN={
+ intro:[{title:'1장 · 마지막 불',text:['남쪽 마을들이 하나씩 어둠에 삼켜지던 해, 검을 버린 수도승이 마지막 불이 타는 마을에 닿았다.','왜 이곳에 왔는지는 그 자신도 몰랐다. 다만 저 불빛을 보는 순간, 지켜야 한다는 것만은 알았다.']},
+  {who:'sera',text:'…낯선 얼굴이군. 이 마을엔 이제 지킬 사람보다 무덤이 더 많아. 싸울 줄 알면 남아. 아니면 해 지기 전에 떠나.'},
+  {who:'rien',text:'어, 손님이다! 잠깐, 그 주먹… 싸울 줄 알아? 그럼 남쪽 계단 좀 봐 줘. 저 밑에서 밤마다 뭔가 올라와.'},
+  {title:'심연의 계단',text:['마을 남쪽, 땅이 꺼진 자리에 계단이 있다. 내려가면 금화와 씨앗, 무기를 건질 수 있지만 하루의 대부분을 써야 한다.','▶ 1장 목표: 던전 3구역 도달 · 방어 시설 3개 · 세라 또는 리엔 호감 Lv1 (화면 위 목표 버튼이나 G 키로 확인)']}],
+ firstExp:[{title:'교단의 문장',text:'계단에서 주운 유물 조각에 낯익은 문장이 새겨져 있다. 불꽃을 감싼 손. 이유 없이 손이 떨린다.'},
+  {who:'sera',text:'그 문장… 교단 거야. 계단 밑에 왜 교단 물건이 있지? …옆에 그건 화로 설계도네. 성화 불씨를 나눠 담으면 쓸 만하겠어.'},
+  {title:'해금',text:'▶ 새 방어 시설: 화염 화로 (주변 적에게 불을 붙인다)'}],
+ depth3:[{title:'핏빛 글씨',text:'세 번째 구역의 벽에 핏빛 글씨가 남아 있다. "아홉 번째 제물, 남쪽 마을. 집행 완료."'},
+  {who:'rien',text:'남쪽 마을…? 거기 내 고향이야. 제물이라니, 그게 무슨 소리야? 마을은 그냥… 어둠에 먹힌 거잖아.'},
+  {who:'sera',text:'…교단 기록 같아. 나중에 얘기하자. 지금은 아니야.'}],
+ ready:[{who:'sera',text:'북쪽 길 냄새가 달라졌어. 큰 놈이 온다. 계단에서 올라오는 것들과는 격이 달라.'},
+  {title:'보스의 밤',text:'▶ 준비가 되면 밤을 맞이할 때 「심연의 사자」와 싸울 수 있다. 평범한 밤을 보내며 더 준비해도 된다.'}],
+ bossWin:[{title:'가면',text:'심연의 사자가 쓰러지자, 그 몸에서 교단의 문장이 새겨진 가면이 떨어졌다.'},
+  {who:'sera',text:'…이건 교단 집행관의 가면이야. 저놈들, 심연과 손을 잡고 있었던 거야.'},
+  {title:'흰 망토의 사자',text:'날이 밝자 흰 망토를 두른 사자가 마을 어귀에 섰다. "이 마을은 열 번째 제물로 정해졌다. 저항은 무의미하다."'},
+  {who:'rien',text:'열 번째…? 그럼 아홉 번째가… 우리 마을이었어?'},
+  {title:'1장 완료',text:['— 2장 · 교단의 그림자 —','▶ 해금: 투석기, 대장간 (무기 단련)','2장 이야기는 다음 업데이트에서 이어진다. 그때까지 마을을 지키며 더 깊이 내려가 보자. 밤은 점점 거세진다.']}]};
+const UNL={firstExp:()=>unlock('brazier'),bossWin:()=>{unlock('catapult');flags.smith=1;flags.bossDown=1;ch=2}};
+// smithy: raise the carried weapon's grade
+const SMITH={x:25*16+8,y:17*16+8},REF=[60,100,160,240],RNM=['','고급 ','희귀 ','영웅 ','전설 ','저주 '],RCOL=['#e6e0d6','#62c95a','#5fa8ff','#c9a0ff','#f2b340','#ff4d5e'],
+ BN={sword:'철권',spear:'기공장',dagger:'연권',axe:'화염탄',great:'대검',scythe:'사슬낫',tome:'마도서'},SK='abyss-village-save-v1';
 // ---- village day: crops, heroines, events ----
 const CROP={herb:{n:'약초',c:'#9be37c'},berry:{n:'붉은 열매',c:'#e0434f'},moon:{n:'달빛꽃',c:'#bfe3ff'}};
 const SEEDS=[['herb','seedH'],['berry','seedB'],['moon','seedM']],SEEDN={seedH:'약초 씨앗',seedB:'열매 씨앗',seedM:'달빛꽃 씨앗'},GIFTS=['herb','berry','moon'];
@@ -183,7 +214,7 @@ const ri=n=>Math.floor(Math.random()*n),pk=a=>a[ri(a.length)],sg=v=>v<0?-1:1;
 const hs=(x,y,n)=>{let h=(x*374761393+y*668265263+n*982451653)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 
 const cv=$('cv'),ctx=cv.getContext('2d'),mc=document.createElement('canvas'),lightC=document.createElement('canvas'),lx=lightC.getContext('2d');
-let map,dist,P,ents,bolts,pulses,parts,floats,slots,queue,fireHP,fireMax,gold,day,phase,nightT,ap=3,inv,mods,plots,ally=null,evDeck=[],expDone=false,heroW=null,heroWN='철권',heroWC='#e6e0d6',frame=null,pendUps=[],cur=null,kills,state='title',stop=0,shake=0,tick=0,S=3,VW=0,VH=0,cam={x:0,y:0},muted=false,AC=null,openAt=0,curSlot=null;
+let map,dist,P,ents,bolts,pulses,parts,floats,slots,queue,fireHP,fireMax,gold,day,phase,nightT,ap=3,inv,mods,plots,ally=null,evDeck=[],expDone=false,ch=1,flags={},maxDepth=0,TWU=['relic','ward'],bossNight=false,sceneQ=[],rocks=[],heroW=null,heroWN='철권',heroWC='#e6e0d6',frame=null,pendUps=[],cur=null,kills,state='title',stop=0,shake=0,tick=0,S=3,VW=0,VH=0,cam={x:0,y:0},muted=false,AC=null,openAt=0,curSlot=null;
 const keys={},hit={},joy={x:0,y:0};let speed=1;
 function setSpeed(v){speed=v;const b=$('spd');b.textContent=(v>1?'▶▶ ':'▶ ')+v+'x';b.classList.toggle('fast',v>1)}
 
@@ -223,17 +254,20 @@ function paintMap(){mc.width=MW*T;mc.height=MH*T;const x=mc.getContext('2d');
 
 // ---- run state ----
 function newRun(){genMap();P={x:FX,y:FY+34,r:5,hp:40,max:40,vx:0,vy:0,fx:0,fy:1,atkT:0,atkCd:0,step:0,cT:0,dT:0,dCd:0,inv:0,dead:0,respawn:0,hitList:[]};
- ents=[];bolts=[];pulses=[];parts=[];floats=[];queue=[];kills=0;fireMax=FIRE_BASE;fireHP=fireMax;gold=70;day=1;ap=3;ally=null;pendUps=[];evDeck=[];inv={herb:1,berry:0,moon:0,seedH:2,seedB:1,seedM:0};mods={extra:0};heroW=null;heroWN='철권';heroWC='#e6e0d6';
+ ents=[];bolts=[];pulses=[];parts=[];floats=[];queue=[];kills=0;ch=1;flags={};maxDepth=0;TWU=['relic','ward'];bossNight=false;sceneQ=[];rocks=[];fireMax=FIRE_BASE;fireHP=fireMax;gold=70;day=1;ap=3;ally=null;pendUps=[];evDeck=[];inv={herb:1,berry:0,moon:0,seedH:2,seedB:1,seedM:0};mods={extra:0};heroW=null;heroWN='철권';heroWC='#e6e0d6';
  plots=PLOTS.map(([tx,ty])=>({tx,ty,x:tx*T+8,y:ty*T+8,k:null,ripe:false}));for(const n of NPCS){n.aff=0;n.ti=[0,0,0,0];n.known={}}
  slots=SLOTS.map(([tx,ty])=>({tx,ty,x:tx*T+8,y:ty*T+8,t:null}));
  cam.x=P.x;cam.y=P.y;startDay()}
 function startDay(){phase='day';ap=3;expDone=false;$('night').hidden=false;lastUI='';hud()}
-function startNight(){if(phase!=='day'||state!=='play')return;phase='night';$('night').hidden=true;const N=NIGHTS[day-1];queue=[];
+function startNight(){if(phase!=='day'||state!=='play')return;
+ if(ch===1&&flags.sc_ready&&!flags.bossDown){menu({title:'밤이 온다',sub:'1장 · 보스의 밤',text:'북쪽 길에서 거대한 그림자가 다가온다. 오늘 밤 맞설까?',opts:[{l:'심연의 사자를 맞이한다',s:'이기면 1장 완료',f:()=>beginNight(true)},{l:'평범한 밤을 보낸다',s:'조금 더 준비한다',f:()=>beginNight(false)},{l:'아직은 낮이다',esc:1}]});return}
+ beginNight(false)}
+function beginNight(boss){if(phase!=='day'||state!=='play')return;phase='night';bossNight=boss;$('night').hidden=true;const N=nightPlan(boss);queue=[];
  for(const k in N.list)for(let i=0;i<N.list[k];i++)queue.push({t:60+ri(N.dur-200),k,g:ri(3)});
  if(N.boss)queue.push({t:Math.round(N.dur*.7),k:'boss',g:2});for(let i=0;i<mods.extra;i++)queue.push({t:60+ri(N.dur-200),k:'ghoul',g:ri(3)});mods.extra=0;
  ally=lvl(NS)>=2?{x:NS.x,y:NS.y,r:5,cd:0,atk:0,dir:1,mv:0}:null;queue.sort((a,b)=>a.t-b.t);nightT=0;
- float(FX,FY-30,`${day}번째 밤`,'#ff8a8f');snd(110,.5,'sawtooth',.05);hud()}
-function spawn(k,g){const t=ET[k],[gx,gy]=GATES[g],m=1+(day-1)*.2,hp=Math.round(t.hp*m);
+ float(FX,FY-30,boss?'심연의 사자의 밤':`${day}번째 밤`,boss?'#e0434f':'#ff8a8f');snd(110,.5,'sawtooth',.05);hud()}
+function spawn(k,g){const t=ET[k],[gx,gy]=GATES[g],m=1+(threat()-1)*.15,hp=Math.round(t.hp*m);
  ents.push({...t,k,hp,max:hp,x:gx*T+8+(Math.random()-.5)*10,y:gy*T+8+(Math.random()-.5)*10,vx:0,vy:0,kx:0,ky:0,fl:0,cd:30+ri(40),wind:0,lunge:0,lx:0,ly:0,slow:0,summon:200,fire:0,dir:1,hitP:0});
  if(k==='boss'){float(FX,FY-40,'심연의 사자가 온다!','#e0434f');shake=12;snd(60,.8,'sawtooth',.07)}}
 function float(x,y,t,c){floats.push({x,y,t,c,l:1})}
@@ -272,7 +306,7 @@ function update(){if(stop>0){stop--;return}tick++;
    for(const e of ents){if(e.dead||P.hitList.includes(e))continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1;
     if(d<reach+e.r&&((dx*P.fx+dy*P.fy)/d>.26||d<e.r+P.r+3)){P.hitList.push(e);const crit=Math.random()<.1,dm=Math.round(6*heroMul()*(fin?1.8:1)*(crit?2:1))+ri(2);hurtE(e,dm,crit,dx/d,dy/d,fin);stop=Math.max(stop,crit||fin?5:3);shake=Math.max(shake,crit?5:2)}}}}}
  // enemies
- for(const e of ents){if(e.dead)continue;if(e.fl>0)e.fl--;if(e.cd>0)e.cd--;const sp=e.spd*(e.slow>0?.45:1);if(e.slow>0)e.slow--;
+ for(const e of ents){if(e.dead)continue;if(e.burn>0&&tick%30===0){e.burn--;burst(e.x,e.y-4,'#f08a3c',3,1);hurtE(e,e.bdmg,false,0,0);if(e.dead)continue}if(e.fl>0)e.fl--;if(e.cd>0)e.cd--;const sp=e.spd*(e.slow>0?.45:1);if(e.slow>0)e.slow--;
   const pdx=P.x-e.x,pdy=P.y-e.y,pd=Math.hypot(pdx,pdy),chase=!P.dead&&pd<56;
   e.x+=e.kx;e.y+=e.ky;if(!e.fly&&blocked(e,e.x,e.y)){e.x-=e.kx;e.y-=e.ky}e.kx*=.8;e.ky*=.8;
   if(e.k==='boss'&&--e.summon<=0){e.summon=260;for(let i=0;i<3;i++){const a=i*2.1;ents.push({...ET.ghoul,k:'ghoul',hp:14,max:14,x:e.x+Math.cos(a)*16,y:e.y+Math.sin(a)*16,vx:0,vy:0,kx:0,ky:0,fl:0,cd:40,wind:0,lunge:0,lx:0,ly:0,slow:0,dir:1,hitP:0})}burst(e.x,e.y,'#8a1c2e',16,2);snd(80,.3,'sawtooth',.05)}
@@ -298,18 +332,22 @@ function update(){if(stop>0){stop--;return}tick++;
  // towers
  for(const s of slots){const t=s.t;if(!t)continue;const L=TW[t.k].lv[t.lv];if(t.cd>0){t.cd--;continue}
   if(t.k==='relic'){let best=null,bd=L.rg;for(const e of ents){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}if(best){bolts.push({x:s.x,y:s.y-14,e:best,dmg:L.dmg});t.cd=L.cd;snd(900,.04,'sine',.015)}}
+  else if(t.k==='brazier'){const inr=ents.filter(e=>Math.hypot(e.x-s.x,e.y-s.y)<L.rg+e.r);if(inr.length){for(const e of inr){e.burn=Math.max(e.burn||0,L.bt);e.bdmg=Math.max(e.bdmg||0,L.dmg)}pulses.push({x:s.x,y:s.y,r:L.rg,l:18,c:'242,140,50'});t.cd=L.cd;snd(180,.1,'sawtooth',.02)}}
+  else if(t.k==='catapult'){let best=null,bd=L.rg;for(const e of ents){if(e.fly)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d>24&&d<bd){bd=d;best=e}}if(best){rocks.push({x0:s.x,y0:s.y-10,tx:best.x,ty:best.y,t:0,dur:50,dmg:L.dmg,sp:L.sp});t.cd=L.cd;snd(140,.12,'square',.03)}}
   else{const inr=ents.filter(e=>Math.hypot(e.x-s.x,e.y-s.y)<L.rg+e.r);if(inr.length){for(const e of inr){e.slow=70;hurtE(e,Math.round(L.dmg*(lvl(NS)>=3?1.5:1)),false,0,0)}pulses.push({x:s.x,y:s.y,r:L.rg,l:18,c:'95,168,255'});t.cd=L.cd;snd(330,.12,'sine',.03)}}}
  for(const b of bolts){if(b.e.dead){b.dead=1;continue}const dx=b.e.x-b.x,dy=b.e.y-b.y,d=Math.hypot(dx,dy);if(d<b.e.r+2){b.dead=1;hurtE(b.e,b.dmg,false,dx/d,dy/d);continue}b.x+=dx/d*3.2;b.y+=dy/d*3.2;if(tick%2)parts.push({x:b.x,y:b.y,vx:0,vy:0,l:8,c:'#c9a0ff'})}
  bolts=bolts.filter(b=>!b.dead);
+ for(const r of rocks){if(++r.t<r.dur)continue;r.dead=1;for(const e of ents){if(e.fly||e.dead)continue;const dx=e.x-r.tx,dy=e.y-r.ty,d=Math.hypot(dx,dy);if(d<r.sp+e.r)hurtE(e,r.dmg,false,dx/(d||1),dy/(d||1))}pulses.push({x:r.tx,y:r.ty,r:r.sp,l:16,c:'200,170,130'});burst(r.tx,r.ty,'#8a7a6a',10,1.8);shake=Math.max(shake,3);snd(90,.15,'sawtooth',.04)}
+ rocks=rocks.filter(r=>!r.dead);
  for(const p of pulses)p.l--;pulses=pulses.filter(p=>p.l>0);
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.92;p.vy*=.92;p.l--}parts=parts.filter(p=>p.l>0);
  for(const f of floats)f.l-=.02;floats=floats.filter(f=>f.l>0);
  // build prompt
  cur=null;if(!P.dead){let bd=1e9;const cand=slots.map(o=>({t:'slot',o,x:o.x,y:o.y,r:14}));
-  if(phase==='day'){for(const o of NPCS)cand.push({t:'npc',o,x:o.x,y:o.y,r:16});cand.push({t:'gate',o:PORTAL,x:PORTAL.x,y:PORTAL.y,r:18});plots.forEach((o,i)=>{if(i<plotN())cand.push({t:'plot',o,x:o.x,y:o.y,r:11})})}
+  if(phase==='day'){for(const o of NPCS)cand.push({t:'npc',o,x:o.x,y:o.y,r:16});cand.push({t:'gate',o:PORTAL,x:PORTAL.x,y:PORTAL.y,r:18});if(flags.smith)cand.push({t:'smith',o:SMITH,x:SMITH.x,y:SMITH.y,r:16});plots.forEach((o,i)=>{if(i<plotN())cand.push({t:'plot',o,x:o.x,y:o.y,r:11})})}
   for(const c of cand){const d=Math.hypot(P.x-c.x,P.y-c.y);if(d<c.r&&d<bd){bd=d;cur=c}}}
  curSlot=cur&&cur.t==='slot'?cur.o:null;buildUI();
- if(cur){if(hit.b1)act(1);else if(hit.b2)act(2);else if(hit.b3)act(3)}
+ if(cur){if(hit.b1)act(1);else if(hit.b2)act(2);else if(hit.b3)act(3);else if(hit.b4)act(4)}
  if(hit.herb)useHerb();
  for(const k in hit)hit[k]=false;
  if(tick%30===0)hud()}
@@ -318,9 +356,10 @@ function update(){if(stop>0){stop--;return}tick++;
 const plotN=()=>lvl(NR)>=1?6:4;
 let lastUI='';
 function optsFor(c){const o=[];if(!c)return o;
- if(c.t==='slot'){const s=c.o;if(!s.t){for(const[i,k]of[[1,'relic'],[2,'ward']])o.push({i,lab:`${TW[k].n} ${TW[k].cost}G`,sub:TW[k].d,ok:gold>=TW[k].cost})}
-  else if(s.t.lv<1)o.push({i:1,lab:`${TW[s.t.k].n} 강화 ${TW[s.t.k].up}G`,sub:'피해·사거리 증가',ok:gold>=TW[s.t.k].up});
+ if(c.t==='slot'){const s=c.o;if(!s.t){TWU.forEach((k,j)=>o.push({i:j+1,lab:`${TW[k].n} ${TW[k].cost}G`,sub:TW[k].d,ok:gold>=TW[k].cost}))}
+  else if(s.t.lv<2){const u=TW[s.t.k].up[s.t.lv];o.push({i:1,lab:`${TW[s.t.k].n} Lv${s.t.lv+2} 강화 ${u}G`,sub:'피해·사거리 증가',ok:gold>=u})}
   else o.push({i:1,lab:'최대 강화',sub:TW[s.t.k].n,ok:false})}
+ else if(c.t==='smith'){const r=heroW?heroW.r:0;if(r>=4)o.push({i:1,lab:'더 단련할 수 없다',sub:heroWN,ok:false});else o.push({i:1,lab:`무기 단련 ${REF[r]}G`,sub:`${heroWN} → ${RNM[r+1].trim()} 등급`,ok:gold>=REF[r]})}
  else if(c.t==='gate')o.push({i:1,lab:'원정 떠나기',sub:expDone?'오늘은 이미 다녀왔다':'행동 2 · 심연의 계단으로',ok:ap>=2&&!expDone});
  else if(c.t==='npc'){const n=c.o;o.push({i:1,lab:'대화',sub:`${n.name} · 행동 1`,ok:ap>0});o.push({i:2,lab:'선물',sub:'행동 1',ok:ap>0&&GIFTS.some(k=>inv[k]>0)})}
  else{const p=c.o;if(!p.k)SEEDS.forEach(([k,sd],j)=>o.push({i:j+1,lab:`${CROP[k].n} 심기`,sub:`씨앗 ${inv[sd]} · 행동 1`,ok:inv[sd]>0&&ap>0}));
@@ -333,6 +372,7 @@ function buildUI(){const el=$('build'),o=optsFor(cur),sig=JSON.stringify(o);if(s
 function noAP(){float(P.x,P.y-16,'오늘은 행동력이 없다','#a8988f');snd(150,.08)}
 function act(i){const c=cur;if(!c||state!=='play')return;
  if(c.t==='slot')return actSlot(c.o,i);
+ if(c.t==='smith'){if(i===1)reforge();return}
  if(c.t==='gate'){if(i!==1)return;if(expDone){float(P.x,P.y-16,'오늘은 이미 다녀왔다','#a8988f');return}if(ap<2)return noAP();goExp();return}
  if(c.t==='npc'){if(i===1)talk(c.o);else if(i===2)giftMenu(c.o);return}
  const p=c.o;
@@ -341,10 +381,34 @@ function act(i){const c=cur;if(!c||state!=='play')return;
  else if(p.ripe&&i===1){const n=lvl(NR)>=3?2:1;inv[p.k]+=n;float(p.x,p.y-14,`${CROP[p.k].n} +${n}`,'#9be37c');burst(p.x,p.y,CROP[p.k].c,12,1.6);p.k=null;p.ripe=false;snd(784,.1);setTimeout(()=>snd(988,.12),80)}
  lastUI='';hud()}
 function actSlot(s,i){
- if(!s.t){const k=i===1?'relic':i===2?'ward':null;if(!k)return;if(gold<TW[k].cost){float(s.x,s.y-18,'금화 부족','#a8988f');snd(150,.08);return}gold-=TW[k].cost;s.t={k,lv:0,cd:20};float(s.x,s.y-20,TW[k].n,'#f2b340')}
- else if(i===1&&s.t.lv<1){const c=TW[s.t.k].up;if(gold<c){float(s.x,s.y-18,'금화 부족','#a8988f');snd(150,.08);return}gold-=c;s.t.lv++;float(s.x,s.y-20,'강화!','#f2b340')}
+ if(!s.t){const k=TWU[i-1];if(!k)return;if(gold<TW[k].cost){float(s.x,s.y-18,'금화 부족','#a8988f');snd(150,.08);return}gold-=TW[k].cost;s.t={k,lv:0,cd:20};float(s.x,s.y-20,TW[k].n,'#f2b340')}
+ else if(i===1&&s.t.lv<2){const c=TW[s.t.k].up[s.t.lv];if(gold<c){float(s.x,s.y-18,'금화 부족','#a8988f');snd(150,.08);return}gold-=c;s.t.lv++;float(s.x,s.y-20,'강화!','#f2b340')}
  else return;
  burst(s.x,s.y,'#f2b340',12,1.6);snd(784,.12);setTimeout(()=>snd(1046,.15),90);lastUI='';hud()}
+function reforge(){const r=heroW?heroW.r:0;if(r>=4)return;const c=REF[r];if(gold<c){float(SMITH.x,SMITH.y-16,'금화 부족','#a8988f');snd(150,.08);return}
+ gold-=c;if(!heroW)heroW={b:'sword',r:0,mods:[]};heroW.r++;if(heroW.r===4&&!heroW.leg)heroW.leg=pk(['ember','fang','reaper','storm','echo']);
+ heroWN=RNM[heroW.r]+(BN[heroW.b]||'무기');heroWC=RCOL[heroW.r];float(SMITH.x,SMITH.y-18,'단련 성공! '+heroWN,heroWC);burst(SMITH.x,SMITH.y-4,'#f7d24a',18,2);shake=4;
+ [660,880,1320].forEach((f,i)=>setTimeout(()=>snd(f,.08,'square',.04),i*90));lastUI='';hud()}
+function unlock(k){if(!TWU.includes(k))TWU.push(k);lastUI=''}
+// ---- story scenes and chapter goals ----
+function runScenes(ids,done){const beats=[];for(const id of ids){if(!SCN[id])continue;flags['sc_'+id]=1;UNL[id]&&UNL[id]();beats.push(...SCN[id])}
+ const step=i=>{if(i>=beats.length){hud();done&&done();return}const b=beats[i],n=b.who?NPCS.find(x=>x.id===b.who):null;
+  const cs=`${ch}장 · ${CHN[ch]||''}`;menu({title:b.title||(n?n.name:''),sub:n?n.role:(b.title===cs?'':cs),por:b.who||null,text:b.text,opts:[{l:i<beats.length-1?'…':'계속',f:()=>step(i+1)}]})};step(0)}
+function storyCheck(){const q=id=>{if(!flags['sc_'+id]&&!sceneQ.includes(id))sceneQ.push(id)};
+ if(flags.bossWon)q('bossWin');if(flags.exp1)q('firstExp');if(maxDepth>=3)q('depth3');if(ch===1&&GOALS[1].every(g=>g.f()))q('ready')}
+function afterMorning(){saveGame();storyCheck();runScenes(sceneQ.splice(0),()=>{saveGame();showEvent()})}
+function showGoals(){if(state!=='play')return;const G=GOALS[ch];
+ menu({title:`${ch}장 · ${CHN[ch]||''}`,sub:`${day}일째`,text:G?[...G.map(g=>(g.f()?'✓ ':'· ')+g.t),flags.sc_ready&&!flags.bossDown?'▶ 보스의 밤을 맞이할 수 있다 (밤 맞이하기)':'목표를 모두 채우면 보스의 밤이 열린다']:['2장 이야기는 준비 중이다.','마을을 지키며 더 깊이 내려가 보자. 날이 갈수록 밤이 거세진다.'],opts:[{l:'닫기',esc:1}]})}
+// ---- save (one viewer's browser) ----
+function saveGame(){try{localStorage.setItem(SK,JSON.stringify({v:1,day,ch,flags,gold,fireHP,fireMax,inv,maxDepth,pmax:P.max,TWU,heroW,heroWN,heroWC,evDeck,
+ slots:slots.map(s=>s.t?{k:s.t.k,lv:s.t.lv}:null),plots:plots.map(p=>({k:p.k,ripe:p.ripe})),npcs:NPCS.map(n=>({aff:n.aff,ti:n.ti,known:n.known}))}))}catch(e){}}
+function loadSave(){try{const o=JSON.parse(localStorage.getItem(SK)||'null');return o&&o.v===1?o:null}catch(e){return null}}
+function clearSave(){try{localStorage.removeItem(SK)}catch(e){}}
+function applySave(o){newRun();day=o.day|0||1;ch=o.ch|0||1;flags=o.flags||{};gold=o.gold|0;fireMax=o.fireMax|0||FIRE_BASE;fireHP=Math.min(fireMax,o.fireHP|0||fireMax);Object.assign(inv,o.inv||{});maxDepth=o.maxDepth|0;
+ P.max=o.pmax|0||40;P.hp=P.max;TWU=(o.TWU||['relic','ward']).filter(k=>TW[k]);heroW=o.heroW||null;heroWN=o.heroWN||'철권';heroWC=o.heroWC||'#e6e0d6';evDeck=o.evDeck||[];
+ (o.slots||[]).forEach((t,i)=>{if(t&&slots[i]&&TW[t.k])slots[i].t={k:t.k,lv:Math.min(2,t.lv|0),cd:20}});(o.plots||[]).forEach((x,i)=>{if(plots[i]&&x){plots[i].k=CROP[x.k]?x.k:null;plots[i].ripe=!!x.ripe}});
+ (o.npcs||[]).forEach((x,i)=>{if(NPCS[i]&&x){NPCS[i].aff=x.aff|0;NPCS[i].ti=x.ti||[0,0,0,0];NPCS[i].known=x.known||{}}});lastUI=''}
+function afterIntro(){saveGame();showEvent()}
 function useHerb(){if(P.dead||state!=='play')return;if(inv.herb<1){float(P.x,P.y-16,'약초가 없다','#a8988f');return}if(P.hp>=P.max){float(P.x,P.y-16,'체력이 가득하다','#a8988f');return}
  inv.herb--;P.hp=Math.min(P.max,P.hp+15);float(P.x,P.y-14,'+15','#9be37c');burst(P.x,P.y,'#9be37c',10,1.4);snd(660,.12,'triangle',.05);hud()}
 
@@ -374,9 +438,10 @@ addEventListener('message',e=>{if(!frame||e.source!==frame.contentWindow||!e.dat
 function expBack(d){if(state!=='exp')return;frame?.remove();frame=null;$('expx')?.remove();
  const num=v=>Math.max(0,Math.min(9999,Math.floor(+v||0))),g=num(d.gold),sd={};for(const k of['seedH','seedB','seedM']){sd[k]=num(d.seeds&&d.seeds[k]);inv[k]+=sd[k]}gold+=g;
  let wl='';if(d.ok&&d.w&&typeof d.w==='object'&&Number.isInteger(d.w.r)&&d.w.r>=0&&d.w.r<GM.length){heroW=d.w;heroWN=String(d.wn||'무기').slice(0,40);heroWC=/^#[0-9a-f]{6}$/i.test(d.wc)?d.wc:'#e6e0d6';wl=`든 무기: ${heroWN} (마을 공격력 ×${heroMul()})`}
+ if(!d.quit){flags.exp1=1;maxDepth=Math.max(maxDepth,d.boss?6:num(d.depth))}
  const st=Object.keys(sd).filter(k=>sd[k]).map(k=>`${SEEDN[k]} ${sd[k]}`).join(', ');
  const lines=d.quit?['원정을 포기하고 돌아왔다. 가져온 것은 없다.']:d.ok?[`${d.boss?'심연의 군주를 쓰러뜨리고':'STAGE '+num(d.depth)+'까지 내려갔다가'} 돌아왔다.`,`금화 +${g}${st?' · '+st:''}`,wl]:[`STAGE ${num(d.depth)}에서 쓰러져 끌려 돌아왔다.`,`건진 금화 +${g} · 씨앗과 새 무기는 잃었다`];
- menu({title:d.ok?'원정에서 돌아왔다':'원정 실패',sub:`${day}일째 · 남은 행동 ${ap}`,text:lines.filter(Boolean),opts:[{l:'마을로',f:()=>{}}]});lastUI='';hud()}
+ menu({title:d.ok?'원정에서 돌아왔다':'원정 실패',sub:`${day}일째 · 남은 행동 ${ap}`,text:lines.filter(Boolean),opts:[{l:'마을로',f:()=>{storyCheck();runScenes(sceneQ.splice(0))}}]});lastUI='';hud()}
 
 // ---- events ----
 function showEvent(){if(state!=='play')return;if(!evDeck.length){evDeck=[...EVS.keys()];for(let i=evDeck.length-1;i>0;i--){const j=ri(i+1);[evDeck[i],evDeck[j]]=[evDeck[j],evDeck[i]]}}
@@ -398,23 +463,24 @@ function menu(o){state='menu';const c=$('card');c.innerHTML='';const top=documen
 function pickOpt(i){const op=menuOpts&&menuOpts[i];if(!op||op.dis||performance.now()-openAt<400)return;menuOpts=null;cardFn=null;$('ov').hidden=true;state='play';lastUI='';op.f&&op.f();hud()}
 
 // ---- phases ----
-function dawn(){if(state!=='play')return;if(day>=NIGHTS.length){end(true);return}
- const heal=Math.min(fireMax-fireHP,30);fireHP+=heal;day++;ally=null;
+function dawn(){if(state!=='play')return;
+ const heal=Math.min(fireMax-fireHP,30);fireHP+=heal;day++;ally=null;if(bossNight){bossNight=false;flags.bossWon=1}
  let grown=0;for(const p of plots)if(p.k&&!p.ripe){p.ripe=true;grown++}
  const got=[],ns=1;for(let i=0;i<ns;i++){const sd=pk(['seedH','seedH','seedB','seedB','seedM']);inv[sd]++;got.push(SEEDN[sd])}
  let herbs=0;if(lvl(NR)>=2){inv.herb+=2;herbs=2}
  state='card';
- card(`${day-1}번째 밤을 버텼다`,'새벽이 왔다. 오늘은 무엇을 할까.',`성화 회복 +${heal} · 마을 사람이 나눠 준 씨앗: ${got.join(', ')}${grown?` · 밭의 작물 ${grown}개가 여물었다`:''}${herbs?' · 리엔이 약초 2개를 챙겨 줬다':''}`,'낮 시작',()=>{state='play';startDay();showEvent()})}
-function end(win){if(state!=='play')return;state=win?'win':'dead';$('night').hidden=true;
- if(win)[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.2,'square',.05),i*140));else snd(60,.9,'sawtooth',.06);
- setTimeout(()=>card(win?'마을을 지켜냈다':'성화가 꺼졌다',win?'세 번의 밤이 지나고, 심연의 사자가 쓰러졌다.':`${day}번째 밤, 어둠이 마을을 삼켰다.`,`처치 ${kills} · 남은 성화 ${fireHP}`,'다시 하기',()=>{newRun();state='play';showEvent()}),win?400:900)}
+ card(`${day-1}번째 밤을 버텼다`,'새벽이 왔다. 오늘은 무엇을 할까.',`성화 회복 +${heal} · 마을 사람이 나눠 준 씨앗: ${got.join(', ')}${grown?` · 밭의 작물 ${grown}개가 여물었다`:''}${herbs?' · 리엔이 약초 2개를 챙겨 줬다':''}`,'낮 시작',()=>{state='play';startDay();afterMorning()})}
+function end(){if(state!=='play')return;state='dead';$('night').hidden=true;snd(60,.9,'sawtooth',.06);
+ setTimeout(()=>{const sv=loadSave();menu({title:'성화가 꺼졌다',sub:`${ch}장 · ${day}일째 밤`,text:`어둠이 마을을 삼켰다. 처치 ${kills}`,opts:[
+  {l:'그날 아침으로 돌아간다',s:sv?`${sv.day}일째 아침부터`:'저장 없음',dis:!sv,f:()=>{applySave(sv);startDay();afterMorning()}},
+  {l:'처음부터 다시',s:'저장이 지워진다',f:()=>{clearSave();newRun();runScenes(['intro'],afterIntro)}}]})},900)}
 function card(h,p,extra,btn,fn){$('card').innerHTML=`<h2></h2><p></p><p>${extra}</p><button class="btn" id="go" type="button"></button><small>Enter로 계속</small>`;
  $('card').querySelector('h2').textContent=h;$('card').querySelector('p').textContent=p;$('go').textContent=btn;
  const go=()=>{if(performance.now()-openAt<500)return;$('ov').hidden=true;cardFn=null;fn()};$('go').onclick=go;cardFn=go;$('ov').hidden=false;openAt=performance.now();for(const k in keys)keys[k]=false;document.activeElement?.blur?.()}
 let cardFn=null;
 function hud(){$('fb').style.width=(fireHP/fireMax*100)+'%';$('ft').textContent='성화 '+fireHP;$('hb').style.width=(P.hp/P.max*100)+'%';$('ht').textContent=P.dead?'부활 '+Math.ceil(P.respawn/60)+'초':`${P.hp}/${P.max}`;
  $('day').textContent=day;$('gold').textContent=gold;const ph=$('phase');
- $('herb').textContent=inv.herb;const wp=$('wpn');wp.textContent=heroWN;wp.style.color=heroWC;
+ $('herb').textContent=inv.herb;{const g=$('goal'),G=GOALS[ch],rd=ch===1&&flags.sc_ready&&!flags.bossDown;g.textContent=rd?`${ch}장 · 보스 준비됨`:G?`${ch}장 목표 ${G.filter(x=>x.f()).length}/${G.length}`:`${ch}장 · ${CHN[ch]||''}`;g.classList.toggle('ready',rd)}const wp=$('wpn');wp.textContent=heroWN;wp.style.color=heroWC;
  if(phase==='day'){ph.className='tag day';ph.textContent=`낮 · 행동 ${ap}`}else{ph.className='tag';ph.textContent=`밤 · 남은 적 ${queue.length+ents.length}`}}
 
 // ---- render ----
@@ -444,8 +510,13 @@ function render(t){if(!map)return;ctx.imageSmoothingEnabled=false;const vw=VW/S,
   const L=TW[s.t.k].lv[s.t.lv];if(curSlot===s){ctx.strokeStyle=s.t.k==='relic'?'#c9a0ff55':'#5fa8ff55';ctx.lineWidth=S;ctx.beginPath();ctx.arc(x0,y0,L.rg*S,0,7);ctx.stroke()}
   if(s.t.k==='relic'){ctx.fillStyle='#2a2133';ctx.fillRect(x0-5*S,y0-4*S,10*S,9*S);ctx.fillStyle='#4b4054';ctx.fillRect(x0-4*S,y0-16*S,8*S,13*S);ctx.fillStyle='#5b4f68';ctx.fillRect(x0-4*S,y0-16*S,2*S,13*S);
    const b=Math.sin(t/300+s.x)*S;ctx.fillStyle=s.t.lv?'#f2b340':'#c9a0ff';ctx.fillRect(x0-2*S,y0-21*S+b,4*S,4*S);ctx.fillStyle='#fff';ctx.fillRect(x0-1*S,y0-20*S+b,S,S)}
+  else if(s.t.k==='brazier'){ctx.fillStyle='#2a2133';ctx.fillRect(x0-5*S,y0-2*S,10*S,7*S);ctx.fillStyle='#4a3428';ctx.fillRect(x0-2*S,y0-8*S,4*S,7*S);ctx.fillStyle='#5a4a2a';ctx.fillRect(x0-6*S,y0-11*S,12*S,3*S);
+   for(let i=0;i<5;i++){const h=(3+s.t.lv*1.5)*(.6+hs(i,Math.floor(t/90),5));ctx.fillStyle=i%2?'#f08a3c':'#f7d24a';ctx.fillRect(x0+(i-2.5)*2*S,y0-(11+h)*S,1.6*S,h*S)}}
+  else if(s.t.k==='catapult'){ctx.fillStyle='#2a2133';ctx.fillRect(x0-6*S,y0-1*S,12*S,6*S);ctx.fillStyle='#5a3a22';ctx.fillRect(x0-6*S,y0-4*S,12*S,3*S);ctx.fillRect(x0-5*S,y0-9*S,2*S,6*S);ctx.fillRect(x0+3*S,y0-9*S,2*S,6*S);
+   const cd=s.t.cd/TW.catapult.lv[s.t.lv].cd,ang=-0.9+1.4*Math.min(1,cd*3);ctx.save();ctx.translate(x0,y0-8*S);ctx.rotate(ang);ctx.fillStyle='#7a5a3a';ctx.fillRect(-S,-12*S,2*S,13*S);ctx.fillStyle='#8a8a8a';if(cd<.4)ctx.fillRect(-2*S,-14*S,4*S,3*S);ctx.restore()}
   else{ctx.fillStyle='#2a2133';ctx.fillRect(x0-6*S,y0-2*S,12*S,7*S);ctx.fillStyle='#3e3a52';ctx.fillRect(x0-5*S,y0-10*S,10*S,10*S);ctx.fillStyle='#4e4a66';ctx.fillRect(x0-5*S,y0-10*S,10*S,2*S);
-   ctx.fillStyle=s.t.lv?'#8fe6f2':'#5fa8ff';const p=.6+.4*Math.sin(t/250+s.x);ctx.globalAlpha=p;ctx.fillRect(x0-1*S,y0-8*S,2*S,6*S);ctx.fillRect(x0-3*S,y0-6*S,6*S,2*S);ctx.globalAlpha=1}}
+   ctx.fillStyle=s.t.lv?'#8fe6f2':'#5fa8ff';const p=.6+.4*Math.sin(t/250+s.x);ctx.globalAlpha=p;ctx.fillRect(x0-1*S,y0-8*S,2*S,6*S);ctx.fillRect(x0-3*S,y0-6*S,6*S,2*S);ctx.globalAlpha=1}
+  ctx.fillStyle='#f2b340';for(let i=0;i<=s.t.lv;i++)ctx.fillRect(x0+(i*3-s.t.lv*1.5-.5)*S,y0+6*S,2*S,2*S)}
  // flame
  const fr=fireHP/fireMax,fx0=X(FX),fy0=Y(FY);for(let i=0;i<10;i++){const h=(6+10*fr)*(.5+hs(i,Math.floor(t/90),3)),w=3+(i%3);ctx.fillStyle=i%3===0?'#f7d24a':i%3===1?'#f08a3c':'#e0434f';ctx.fillRect(fx0+(i-5)*2*S,fy0+(4-h)*S,w*S/1.5,h*S)}
  // actors sorted by y
@@ -464,6 +535,11 @@ function render(t){if(!map)return;ctx.imageSmoothingEnabled=false;const vw=VW/S,
  if(ally)actors.push({y:ally.y,f:()=>{spr('sera'+(ally.mv&&Math.floor(t/120)%2?2:1),ally.x,ally.y-4,2,ally.dir<0,false);
   if(ally.atk>0){ctx.strokeStyle='#d9dbe8';ctx.lineWidth=Math.max(2,S*1.4);ctx.globalAlpha=ally.atk/10;ctx.beginPath();ctx.arc(X(ally.x),Y(ally.y-2),18*S,0,7);ctx.stroke();ctx.globalAlpha=1}}});
  actors.sort((a,b)=>a.y-b.y);for(const a of actors)a.f();
+ for(const r of rocks){const k=r.t/r.dur,x=r.x0+(r.tx-r.x0)*k,y=r.y0+(r.ty-r.y0)*k-Math.sin(k*Math.PI)*40;ctx.fillStyle='#0006';ctx.fillRect(X(r.x0+(r.tx-r.x0)*k)-S*2,Y(r.y0+(r.ty-r.y0)*k)-S,4*S,2*S);ctx.fillStyle='#8a8a8a';ctx.fillRect(X(x)-S*2,Y(y)-S*2,4*S,4*S);ctx.fillStyle='#b0b0b0';ctx.fillRect(X(x)-S*2,Y(y)-S*2,2*S,2*S)}
+ for(const e of ents)if(e.burn>0&&tick%4<2){ctx.fillStyle='#f08a3c';ctx.fillRect(X(e.x+(hs(e.x|0,tick,1)-.5)*8),Y(e.y-6-hs(e.y|0,tick,2)*6),S,S)}
+ // smithy anvil
+ if(flags.smith){const x0=X(SMITH.x),y0=Y(SMITH.y);ctx.fillStyle='#2a2133';ctx.fillRect(x0-6*S,y0+1*S,12*S,4*S);ctx.fillStyle='#4e4a66';ctx.fillRect(x0-5*S,y0-4*S,10*S,5*S);ctx.fillRect(x0-7*S,y0-4*S,3*S,2*S);ctx.fillStyle='#6e6a86';ctx.fillRect(x0-5*S,y0-4*S,10*S,S);
+  if(Math.floor(t/500)%3===0){ctx.fillStyle='#f7d24a';ctx.fillRect(x0+(hs(1,Math.floor(t/500),3)*8-4)*S,y0-7*S,S,S)}}
  for(const b of bolts){ctx.fillStyle='#c9a0ff';ctx.fillRect(X(b.x)-S*1.5,Y(b.y)-S*1.5,3*S,3*S);ctx.fillStyle='#fff';ctx.fillRect(X(b.x)-S/2,Y(b.y)-S/2,S,S)}
  for(const p of pulses){ctx.strokeStyle=`rgba(${p.c},${p.l/18})`;ctx.lineWidth=S*1.5;ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.r*S*(1-p.l/30),0,7);ctx.stroke()}
  for(const p of parts){ctx.globalAlpha=Math.min(1,p.l/12);ctx.fillStyle=p.c;ctx.fillRect(X(p.x),Y(p.y),S,S)}ctx.globalAlpha=1;
@@ -471,15 +547,15 @@ function render(t){if(!map)return;ctx.imageSmoothingEnabled=false;const vw=VW/S,
  const dusk=phase==='night'?1:0,dark=.3+.58*dusk;
  lx.globalCompositeOperation='source-over';lx.clearRect(0,0,VW,VH);lx.fillStyle=`rgba(6,3,12,${dark})`;lx.fillRect(0,0,VW,VH);lx.globalCompositeOperation='destination-out';
  glowOn(lx,fx0,fy0,S*(70+60*fr+4*Math.sin(t/120)),'rgba(0,0,0,1)');if(!P.dead)glowOn(lx,X(P.x),Y(P.y),S*46,'rgba(0,0,0,.9)');
- for(const s of slots)if(s.t)glowOn(lx,X(s.x),Y(s.y-8),S*30,'rgba(0,0,0,.8)');glowOn(lx,X(PORTAL.x),Y(PORTAL.y),S*26,'rgba(0,0,0,.6)');for(const p of plots)if(p.k==='moon'&&p.ripe)glowOn(lx,X(p.x),Y(p.y),S*18,'rgba(0,0,0,.7)');if(ally)glowOn(lx,X(ally.x),Y(ally.y),S*30,'rgba(0,0,0,.8)');for(const b of bolts)glowOn(lx,X(b.x),Y(b.y),S*10,'rgba(0,0,0,.6)');
+ for(const s of slots)if(s.t)glowOn(lx,X(s.x),Y(s.y-8),S*30,'rgba(0,0,0,.8)');glowOn(lx,X(PORTAL.x),Y(PORTAL.y),S*26,'rgba(0,0,0,.6)');if(flags.smith)glowOn(lx,X(SMITH.x),Y(SMITH.y),S*22,'rgba(0,0,0,.7)');for(const p of plots)if(p.k==='moon'&&p.ripe)glowOn(lx,X(p.x),Y(p.y),S*18,'rgba(0,0,0,.7)');if(ally)glowOn(lx,X(ally.x),Y(ally.y),S*30,'rgba(0,0,0,.8)');for(const b of bolts)glowOn(lx,X(b.x),Y(b.y),S*10,'rgba(0,0,0,.6)');
  ctx.drawImage(lightC,0,0);
  ctx.globalCompositeOperation='lighter';glowOn(ctx,fx0,fy0,S*(30+20*fr),'rgba(242,140,50,.35)');for(const p of pulses)glowOn(ctx,X(p.x),Y(p.y),p.r*S,`rgba(${p.c},${p.l/60})`);glowOn(ctx,X(PORTAL.x),Y(PORTAL.y),S*(16+2*Math.sin(t/300)),'rgba(140,80,220,.35)');ctx.globalCompositeOperation='source-over';
  // text
  ctx.textAlign='center';ctx.font=`${Math.round(S*5)}px Silkscreen,'Do Hyeon',monospace`;
  for(const f of floats){const x0=X(f.x),y0=Y(f.y-(1-f.l)*14);ctx.globalAlpha=Math.min(1,f.l*2);ctx.fillStyle='#000';ctx.fillText(f.t,x0+S*.6,y0+S*.6);ctx.fillStyle=f.c;ctx.fillText(f.t,x0,y0)}ctx.globalAlpha=1;
  if(cur&&state==='play'){ctx.font=`${Math.round(S*4.5)}px 'Do Hyeon',sans-serif`;const c=cur;let tt;
-  if(c.t==='slot')tt=c.o.t?(c.o.t.lv<1?'1: 강화':'최대 강화'):'1 / 2: 건설';else if(c.t==='gate')tt=expDone?'오늘은 이미 다녀왔다':'1: 심연의 계단 · 원정';else if(c.t==='npc')tt=`${c.o.name} ♥${lvl(c.o)} · 1 대화 · 2 선물`;else tt=c.o.k?(c.o.ripe?'1: 수확':'자라는 중'):'1 / 2 / 3: 심기';
-  const ly=c.t==='npc'||c.t==='gate'?c.y-18:c.y-24;ctx.fillStyle='#000';ctx.fillText(tt,X(c.x)+S*.5,Y(ly)+S*.5);ctx.fillStyle='#f2b340';ctx.fillText(tt,X(c.x),Y(ly))}
+  if(c.t==='slot')tt=c.o.t?(c.o.t.lv<2?'1: 강화':'최대 강화'):TWU.map((_,i)=>i+1).join(' / ')+': 건설';else if(c.t==='smith')tt='1: 대장간 · 무기 단련';else if(c.t==='gate')tt=expDone?'오늘은 이미 다녀왔다':'1: 심연의 계단 · 원정';else if(c.t==='npc')tt=`${c.o.name} ♥${lvl(c.o)} · 1 대화 · 2 선물`;else tt=c.o.k?(c.o.ripe?'1: 수확':'자라는 중'):'1 / 2 / 3: 심기';
+  const ly=c.t==='slot'?c.y-24:c.y-18;ctx.fillStyle='#000';ctx.fillText(tt,X(c.x)+S*.5,Y(ly)+S*.5);ctx.fillStyle='#f2b340';ctx.fillText(tt,X(c.x),Y(ly))}
  if(P.dead){ctx.font=`${Math.round(S*6)}px 'Do Hyeon',sans-serif`;ctx.fillStyle='#000';ctx.fillText(`부활까지 ${Math.ceil(P.respawn/60)}초`,VW/2+S,VH*.3+S);ctx.fillStyle='#c9a0ff';ctx.fillText(`부활까지 ${Math.ceil(P.respawn/60)}초`,VW/2,VH*.3)}
  if(state==='play'&&fireHP/fireMax<.3){ctx.fillStyle=`rgba(200,20,40,${.08+.06*Math.sin(t/200)})`;ctx.fillRect(0,0,VW,VH)}
  cam.x=ox;cam.y=oy}
@@ -487,16 +563,18 @@ let acc=0,last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(100,t-last);last=t;if(state==='play'){acc+=dt*speed;while(acc>=1000/60&&state==='play'){update();acc-=1000/60}}else acc=0;render(t)}
 
 // ---- input ----
-const KC={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',KeyX:'atk',KeyJ:'atk',ShiftLeft:'dash',ShiftRight:'dash',KeyK:'dash',Space:'dash',Digit1:'b1',Digit2:'b2',Digit3:'b3',KeyQ:'herb'};
+const KC={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',KeyX:'atk',KeyJ:'atk',ShiftLeft:'dash',ShiftRight:'dash',KeyK:'dash',Space:'dash',Digit1:'b1',Digit2:'b2',Digit3:'b3',Digit4:'b4',KeyQ:'herb'};
 const press=a=>{if(!keys[a])hit[a]=true;keys[a]=true},release=a=>{keys[a]=false};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(state==='menu'){const m=/^Digit([1-9])$/.exec(e.code);if(m){e.preventDefault();if(!e.repeat)pickOpt(+m[1]-1);return}if(e.code==='Escape'&&menuOpts){const j=menuOpts.findIndex(o=>o.esc);if(j>=0)pickOpt(j);return}}
  if(state!=='play'){if(e.code==='Enter'&&!e.repeat&&cardFn){e.preventDefault();cardFn()}else if(KC[e.code])e.preventDefault();return}
  if(e.code==='Enter'&&!e.repeat){e.preventDefault();startNight();return}
  if(e.code==='KeyF'&&!e.repeat){e.preventDefault();cycleSpeed();return}
+ if(e.code==='KeyG'&&!e.repeat){e.preventDefault();showGoals();return}
  const a=KC[e.code];if(!a)return;e.preventDefault();if(!e.repeat)press(a)});
 addEventListener('keyup',e=>{const a=KC[e.code];if(a)release(a)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+$('goal').onclick=()=>{$('goal').blur();showGoals()};
 $('night').onclick=()=>{startNight();$('night').blur()};
 const cycleSpeed=()=>setSpeed(speed===1?2:speed===2?3:1);$('spd').onclick=()=>{cycleSpeed();$('spd').blur()};
 document.querySelectorAll('.pad button').forEach(b=>{const a=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('on');press(a)});
@@ -505,8 +583,10 @@ document.querySelectorAll('.pad button').forEach(b=>{const a=b.dataset.k;b.addEv
  st.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;st.setPointerCapture?.(id);set(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])st.addEventListener(ev,()=>{id=null;joy.x=joy.y=0;kn.style.transform=''})}
 
-newRun();state='card';
-card('심연의 계단','낮에는 시간이 흐르지 않는다. 하루 행동 3번으로 세라·리엔과 이야기하고, 밭을 가꾸고, 마을 남쪽 심연의 계단으로 원정을 떠나라(행동 2). 원정에서 가져온 금화로 탑을 세우고, 무기가 좋을수록 밤에 더 세게 때린다.','세 번째 밤엔 심연의 사자가 온다 · 성화가 꺼지면 끝 · 쓰러져도 6초 뒤 부활','시작',()=>{state='play';hud();showEvent()});
+newRun();
+{const sv=loadSave();
+ if(sv)menu({title:'심연의 계단',sub:`${sv.ch}장 · ${sv.day}일째 아침에 저장됨`,text:'낮엔 가꾸고 내려가고, 밤엔 성화를 지켜라.',opts:[{l:'이어하기',s:`${sv.ch}장 ${CHN[sv.ch]||''} · ${sv.day}일째`,f:()=>{applySave(sv);startDay();afterMorning()}},{l:'새로 시작',s:'저장이 지워진다',f:()=>{clearSave();newRun();runScenes(['intro'],afterIntro)}}]});
+ else{state='card';card('심연의 계단','낮에는 시간이 흐르지 않는다. 하루 행동 3번으로 세라·리엔과 이야기하고, 밭을 가꾸고, 마을 남쪽 심연의 계단으로 원정을 떠나라. 날짜에는 끝이 없다. 이야기는 목표를 채울 때마다 다음 장으로 넘어간다.','성화가 꺼지면 그날 아침으로 돌아갈 수 있다 · 진행은 이 브라우저에 아침마다 저장된다','시작',()=>{state='play';runScenes(['intro'],afterIntro)})}}
 requestAnimationFrame(loop);
 }
 </script>
