@@ -118,7 +118,7 @@ const THEMES=[
 const ET={slime:{n:'슬라임',hp:9,dmg:3,w:9,h:7,g:2,sc:1.5},bat:{n:'박쥐',hp:5,dmg:3,w:9,h:7,g:2,fly:1,sc:1.5},skel:{n:'불타는 구울',hp:16,dmg:4,w:9,h:19,g:4,melee:1,sh:'ghoul'},
  archer:{n:'사교도 마법사',hp:11,dmg:3,w:9,h:20,g:5,sh:'wizard'},ghost:{n:'망령',hp:13,dmg:5,w:10,h:10,g:6,fly:1,sc:1.5},knight:{n:'거대 구울',hp:34,dmg:6,w:12,h:26,g:9,def:2,heavy:1,melee:1,sh:'ghoul',ssc:1.35},
  bomber:{n:'자폭 고블린',hp:10,dmg:5,w:9,h:10,g:5,sc:1.5},spider:{n:'천장 거미',hp:12,dmg:4,w:10,h:9,g:4,ceil:1,melee:1,sc:1.5},
- boss:{n:'심연의 군주',hp:320,dmg:8,w:20,h:34,g:0,def:2,heavy:1,sh:'angel'}};
+ boss:{n:'심연의 군주',hp:440,dmg:8,w:20,h:34,g:0,def:2,heavy:1,sh:'angel'}};
 const POOL=[0,['slime','bat'],['slime','bat','skel','bomber'],['bat','skel','archer','spider'],['skel','archer','ghost','bomber','spider'],['archer','ghost','knight','bomber','spider']];
 const WP={sword:{n:'철권',dmg:0,cd:20,r:11,h:12},spear:{n:'기공장',dmg:2,cd:30,r:22,h:6},dagger:{n:'연권',dmg:-2,cd:10,r:8,h:10},axe:{n:'화염탄',dmg:3,cd:34,thr:1},
  great:{n:'대검',dmg:6,cd:40,r:15,h:18,heavy:1},scythe:{n:'사슬낫',dmg:1,cd:26,r:18,h:22,back:1},tome:{n:'마도서',dmg:1,cd:24,thr:1,homing:1}};
@@ -211,7 +211,7 @@ function gen(){
  else{for(let x=10;x<LW-12;x+=7+ri(6)){if(x>=sx-4&&x<=sx+7)continue;const len=3+ri(3);let m=99;for(let i=0;i<len;i++)m=Math.min(m,gy(x+i));const y=m-4-ri(2);if(y<5)continue;
    for(let i=0;i<len;i++)lv[y*LW+x+i]=1;for(let i=1;i<len-1;i++)drops.push({k:'coin',x:(x+i)*8+2,y:(y-1)*8+2,w:4,h:4,vx:0,vy:0,fixed:1})}
   const pool=POOL[stage],step=M('horde')?.66:1;
-  for(let x=14;x<LW-10;x+=Math.max(2,Math.round((Math.max(3,7-stage)+ri(5))*step))){if(x>=sx-3&&x<=sx+7)continue;const k=pk(pool),t=ET[k];if(!t.fly&&!t.ceil&&hgt[x]<0)continue;spawn(k,x,t.fly?(3+ri(4))*8:t.ceil?16:0)}
+  for(let x=14;x<LW-10;x+=Math.max(2,Math.round((Math.max(2,6-stage)+ri(4))*step))){if(x>=sx-3&&x<=sx+7)continue;const k=pk(pool),t=ET[k];if(!t.fly&&!t.ceil&&hgt[x]<0)continue;spawn(k,x,t.fly?(3+ri(4))*8:t.ceil?16:0)}
   for(let i=0;i<1+ri(2)+M('pot');i++){const x=20+ri(LW-35);if(hgt[x]>0)drops.push({k:'potion',x:x*8+1,y:(hgt[x]-1)*8,w:6,h:7,vx:0,vy:0})}
   for(let i=0;i<1+ri(2)+M('chest');i++){const x=16+ri(LW-30);if(hgt[x]>0&&(x<sx-3||x>sx+7))spawnChest(x)}
   const sy=hgt[sx]*8,pr=stage*2,sw=rollW(.6,2);
@@ -219,8 +219,8 @@ function gen(){
  door=boss?null:{x:(LW-5)*8,y:hgt[LW-5]*8-24,w:8,h:24};fx=[];
  P.x=24;P.y=hgt[3]*8-P.h-.01;P.vx=P.vy=0;P.dir=1;cam.x=0;cam.y=P.y-60;paint();hud();
 }
-function spawn(k,tx,y){const t=ET[k],m=(1+(stage-1)*.15)*M('ehp'),el=k!=='boss'&&stage>1&&Math.random()<.1+M('elite')*.12;
- const hp=Math.round(t.hp*m*(el?2:1));ents.push({...t,k,el,hp,max:hp,dmg:t.dmg+(stage>>1)+(el?1:0),g:t.g*(el?3:1),x:tx*8+1,y:y||hgt[tx]*8-t.h-.01,vx:0,vy:0,dir:-1,cd:40+ri(60),fl:0,awake:0,sc:t.sc||1,hang:t.ceil?1:0,burn:0,bt:0,slow:0,wind:0,lunge:0,acd:30+ri(40)})}
+function spawn(k,tx,y){const t=ET[k],m=(1.15+(stage-1)*.25)*M('ehp'),el=k!=='boss'&&Math.random()<.06+stage*.04+M('elite')*.12;
+ const hp=Math.round(t.hp*m*(el?2:1));ents.push({...t,k,el,hp,max:hp,dmg:t.dmg+1+Math.floor(stage*.7)+(el?2:0),g:t.g*(el?3:1),x:tx*8+1,y:y||hgt[tx]*8-t.h-.01,vx:0,vy:0,dir:-1,cd:40+ri(60),fl:0,awake:0,sc:t.sc||1,hang:t.ceil?1:0,burn:0,bt:0,slow:0,wind:0,lunge:0,acd:30+ri(40)})}
 function spawnChest(tx){ents.push({k:'chest',n:'상자',chest:1,mim:stage>=2&&Math.random()<.2,hp:1,max:1,dmg:0,g:0,w:10,h:9,x:tx*8,y:hgt[tx]*8-9.01,vx:0,vy:0,dir:1,fl:0,sc:1.5,burn:0,slow:0})}
 function paint(){const ti=IMG.tiles;if(!ti)return paintOld();const th=stage<=2?0:stage<=4?1:2,flt=['none','hue-rotate(-110deg) saturate(.8)','hue-rotate(95deg) saturate(.9)'][th];
  lc.width=LW*16;lc.height=MH*16;const x=lc.getContext('2d');x.imageSmoothingEnabled=false;x.filter=flt;const at=(i,j)=>i<0||i>=LW||j<0||j>=MH?1:lv[j*LW+i];
