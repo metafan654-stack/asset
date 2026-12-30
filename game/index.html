@@ -132,14 +132,21 @@ const POR={sera:['....hHHHHHHh....','...hHHHHHHHHh...','..hHHHHHHHHHHh..','..HHH
  kaya:['.....tttttt.....','...ttTTTTTTtt...','..tTTTTTTTTTTt..','..TTTDDDDDDTTT..','.tTTDDDDDDDDTTt.','.tTDOODDDDOODTt.','.tTDDDDDDDDDDTt.','.tTTTTTTTTTTTTt.','.tTTTTTTTTTTTTt.','..tTTTTTTTTTTt..','..ttTTTTTTTTtt..','.tttttTTTTttttt.','ttTTttttttttTTtt','ttTTtttGGttttTTt','tttttttGGttttttt','tttttttttttttttt'],
  morg:['.....KKKKKK.....','...KKKKKKKKKK...','..KKKKKKKKKKKK..','..KKKppppppKKK..','.KKKppppppppKKK.','.KKpPPppppPPpKK.','.KKppppppppppKK.','.KKpppppppppKKK.','.KKKppppmmpppKK.','..KKKppppppKKK..','..KKKKppppKKKK..','.KKKKKKPPKKKKKK.','KKKKKKPPPPKKKKKK','KKPKKKKPPKKKKPKK','KKKKKKKPPKKKKKKK','KKKKKKKKKKKKKKKK'],
  rien:['.....vvvvvv.....','...vvVVVVVVvv...','..vVVVVVVVVVVv..','..vVVrrrrrrVVv..','.vVVrrrrrrrrVVv.','.vVrrsssssssrVv.','.vVrsggsssggsrV.','.vVrsSssssSsrVv.','.vVVsssmmsssVVv.','..vVVsssssssVVv.','..vVVVkssskVVVv.','.vVVVVVsssVVVVVv','vVVVVVVVVVVVVVVv','vVVvVVVVVVVVvVVv','vVVVVVGVVVVVVVVv','vvvvvvvvvvvvvvvv']};
-// 큰 보스: PixelLab으로 만든 8방향 도트(64×64). 프레임 애니메이션 대신 코드로 숨쉬기·경고·돌진·피격을 연출한다
+// 큰 보스: PixelLab으로 만든 8방향 도트(64×64) + 서쪽 걷기 8프레임(88×88, 동쪽은 좌우 반전). 경고·돌진·피격은 코드로 연출
 const DIRS=['east','south-east','south','south-west','west','north-west','north','north-east'];
-const BIMG={};for(const [k,f,ax,ay] of [['boss','herald',32,62]]){const set={ax,ay,d:[]};let n=0;DIRS.forEach((dn,i)=>{const im=new Image();im.onload=()=>{const mk=(col,op)=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation=op;g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c};set.d[i]={im,wh:mk('#fff','source-in'),rd:mk('rgba(255,60,70,.45)','source-atop')};if(++n===8)BIMG[k]=set};im.src=`assets/bosses/${f}/${dn}.png`})}
-function drawBig(e,b,t){const dx=e.x-(e._px??e.x),dy=e.y-(e._py??e.y);e._px=e.x;e._py=e.y;if(Math.hypot(dx,dy)>.05)e._ang=Math.atan2(dy,dx);
+const tint3=im=>{const mk=(col,op)=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation=op;g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c};return{im,wh:mk('#fff','source-in'),rd:mk('rgba(255,60,70,.45)','source-atop')}};
+const BIMG={};for(const [k,f,ax,ay,walk] of [['boss','herald',32,62,{n:8,fw:88,ax:44,ay:74,ms:150}]]){const set={ax,ay,d:[]};let n=0;const need=8+(walk?1:0),done=()=>{if(++n===need)BIMG[k]=set};
+ DIRS.forEach((dn,i)=>{const im=new Image();im.onload=()=>{set.d[i]=tint3(im);done()};im.src=`assets/bosses/${f}/${dn}.png`});
+ if(walk){const im=new Image();im.onload=()=>{set.walk={...walk,...tint3(im)};done()};im.src=`assets/bosses/${f}/walk-west.png`}}
+const ln0=e=>e.lunge>0;
+function drawBig(e,b,t){const nearP=!P.dead&&Math.hypot(P.x-e.x,P.y-e.y)<70,tx=nearP?P.x:FX,ty=nearP?P.y:FY;if(!ln0(e))e._ang=Math.atan2(ty-e.y,tx-e.x);
  const ang=e._ang??Math.PI/2,di=((Math.round(ang/(Math.PI/4))%8)+8)%8,fr=b.d[di],w=fr.im.width,h=fr.im.height,tw=e.wind>0,ln=e.lunge>0,ux=Math.cos(ang),uy=Math.sin(ang);
  let ox=0,oy=Math.round(Math.sin(t/320)*1);if(tw){ox=-ux*2+(e.wind%4<2?.5:-.5);oy+=-uy*2-1}if(ln){ox=ux*4;oy+=uy*3}
  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(X(e.x),Y(e.y+1),20*S,6*S,0,0,7);ctx.fill();
- const img=e.fl>0&&e.fl%4<2?fr.wh:tw&&e.wind%6<3?fr.rd:fr.im;ctx.drawImage(img,X(e.x+ox)-b.ax*S,Y(e.y+oy)-b.ay*S,w*S,h*S)}
+ const pick=o=>e.fl>0&&e.fl%4<2?o.wh:tw&&e.wind%6<3?o.rd:o.im,wk=b.walk,side=di!==2&&di!==6;
+ if(wk&&side){const east=di<2||di>6,f=Math.floor(t/wk.ms)%wk.n,dw=wk.fw*S,x0=X(e.x+ox)-wk.ax*S,y0=Y(e.y+oy-Math.round(Math.sin(t/320)*1))-wk.ay*S;
+  ctx.save();if(east){ctx.translate(x0+dw,y0);ctx.scale(-1,1)}else ctx.translate(x0,y0);ctx.drawImage(pick(wk),f*wk.fw,0,wk.fw,wk.fw,0,0,dw,dw);ctx.restore();return}
+ ctx.drawImage(pick(fr),X(e.x+ox)-b.ax*S,Y(e.y+oy)-b.ay*S,w*S,h*S)}
 const PIMG={};for(const id of['sera','rien','morg']){for(const v of['','_full']){const im=new Image();im.onload=()=>PIMG[id+v]=im.src;im.src=`assets/portraits/${id}${v}.webp`}}
 function drawPor(c,id){const x=c.getContext('2d');x.clearRect(0,0,16,16);POR[id].forEach((r,j)=>[...r].forEach((ch,i)=>{if(PP[ch]){x.fillStyle=PP[ch];x.fillRect(i,j,1,1)}}))}
 const SC={},SW={};
