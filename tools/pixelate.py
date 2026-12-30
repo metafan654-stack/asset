@@ -53,10 +53,22 @@ def despeckle(idx, passes=2):
         a = np.where(maj & (diag != a), np.where((up == lf), up, dn), a)
     return a.astype(np.uint8)
 
+def keep_lines(src, size, line=34):
+    """평균 축소는 눈매·머리카락 선을 뭉갠다. 원본을 조금 선명하게 한 뒤 LANCZOS로 줄이고,
+    칸 안에 진한 선이 지나가면(평균보다 확 어두운 픽셀) 그 칸은 어두운 색을 쓴다."""
+    k = max(1, round(src.height / size[1]))
+    sharp = src.filter(ImageFilter.UnsharpMask(radius=max(1, k // 2), percent=120, threshold=2))
+    base = np.asarray(sharp.resize(size, Image.LANCZOS)).astype(float)
+    mn = np.asarray(src.filter(ImageFilter.MinFilter(3 if k < 6 else 5)).resize(size, Image.BOX)).astype(float)
+    lum = lambda a: a @ [.3, .59, .11]
+    m = (lum(base) - lum(mn)) > line
+    out = np.where(m[..., None], mn * .85 + base * .15, base)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
 def pixelate(im, height, outline=True, contrast=1.08):
     im = im.convert('RGBA'); w = round(im.width * height / im.height)
-    small = im.resize((w, height), Image.BOX)  # 칸마다 색 평균
-    rgb = small.convert('RGB')
+    small = im.resize((w, height), Image.BOX)  # 칸마다 색 평균 (알파용)
+    rgb = keep_lines(im.convert('RGB'), (w, height))
     if contrast != 1:
         a = np.asarray(rgb).astype(float); a = (a - 128) * contrast + 128
         rgb = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
