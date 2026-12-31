@@ -147,6 +147,13 @@ function drawBig(e,b,t){const nearP=!P.dead&&Math.hypot(P.x-e.x,P.y-e.y)<70,tx=n
  if(wk&&side){const east=di<2||di>6,f=Math.floor(t/wk.ms)%wk.n,dw=wk.fw*S,x0=X(e.x+ox)-wk.ax*S,y0=Y(e.y+oy-Math.round(Math.sin(t/320)*1))-wk.ay*S;
   ctx.save();if(east){ctx.translate(x0+dw,y0);ctx.scale(-1,1)}else ctx.translate(x0,y0);ctx.drawImage(pick(wk),f*wk.fw,0,wk.fw,wk.fw,0,0,dw,dw);ctx.restore();return}
  ctx.drawImage(pick(fr),X(e.x+ox)-b.ax*S,Y(e.y+oy)-b.ay*S,w*S,h*S)}
+// 주인공: PixelLab 8방향(40×40) + 걷기 6프레임(아래·오른쪽·위, 왼쪽은 오른쪽 반전)
+const HIMG={rot:[],walk:{}};DIRS.forEach((dn,i)=>{const im=new Image();im.onload=()=>HIMG.rot[i]=im;im.src=`assets/hero/${dn}.png`});
+for(const dn of['south','east','north']){const im=new Image();im.onload=()=>HIMG.walk[dn]=im;im.src=`assets/hero/walk-${dn}.png`}
+function drawHero(t,mv){if(Math.hypot(P.fx,P.fy)>.2)P._ha=Math.atan2(P.fy,P.fx);const ang=P._ha??Math.PI/2,ux=Math.cos(ang),uy=Math.sin(ang);
+ const A=P.dT>0?.6:1,lean=P.atkT>4?2:0,cx=P.x+ux*lean,cy=P.y+uy*lean*.6;ctx.globalAlpha=A;
+ if(mv){const dn=Math.abs(ux)>Math.abs(uy)*.85?'east':uy>0?'south':'north',im=HIMG.walk[dn];if(im){const f=Math.floor(t/105)%6,x0=X(cx)-20*S,y0=Y(cy)-37*S,flip=dn==='east'&&ux<0;ctx.save();if(flip){ctx.translate(x0+40*S,y0);ctx.scale(-1,1)}else ctx.translate(x0,y0);ctx.drawImage(im,f*40,0,40,40,0,0,40*S,40*S);ctx.restore();ctx.globalAlpha=1;return true}}
+ const di=((Math.round(ang/(Math.PI/4))%8)+8)%8,im=HIMG.rot[di];if(im){ctx.drawImage(im,X(cx)-20*S,Y(cy)-37*S,40*S,40*S);ctx.globalAlpha=1;return true}ctx.globalAlpha=1;return false}
 const PIMG={};for(const id of['sera','rien','morg']){for(const v of['','_full']){const im=new Image();im.onload=()=>PIMG[id+v]=im.src;im.src=`assets/portraits/${id}${v}.webp`}}
 function drawPor(c,id){const x=c.getContext('2d');x.clearRect(0,0,16,16);POR[id].forEach((r,j)=>[...r].forEach((ch,i)=>{if(PP[ch]){x.fillStyle=PP[ch];x.fillRect(i,j,1,1)}}))}
 const SC={},SW={};
@@ -714,7 +721,7 @@ function render(t){if(!map)return;ctx.imageSmoothingEnabled=false;const vw=VW/S,
    if(BIMG[e.k])drawBig(e,BIMG[e.k],t);else spr(base+fr2,e.x,e.y-(e.fly?4:0),e.sc,e.dir<0,e.fl>0&&e.fl%4<2);
    if(e.hp<e.max){const w=Math.max(10,e.r*2);ctx.fillStyle='#000';const hy=BIMG[e.k]?BIMG[e.k].ay-2:e.sc*4;ctx.fillRect(X(e.x-w/2),Y(e.y-hy-5),w*S,S*1.5);ctx.fillStyle='#e0434f';ctx.fillRect(X(e.x-w/2),Y(e.y-hy-5),w*S*e.hp/e.max,S)}
    if(e.wind>0||e.cast>0){ctx.font=`${Math.round(S*7)}px Silkscreen,monospace`;ctx.textAlign='center';const ex=X(e.x),ey=Y(e.y-(BIMG[e.k]?BIMG[e.k].ay:e.sc*4)-7);ctx.fillStyle='#000';ctx.fillText('!',ex+S*.6,ey+S*.6);ctx.fillStyle=e.wind%6<3?'#ff6b74':'#f7d24a';ctx.fillText('!',ex,ey)}}}));
- if(!P.dead&&!(P.inv>0&&tick%6<3&&P.dT<=0))actors.push({y:P.y,f:()=>{const mv=Math.hypot(P.vx,P.vy)>.3;spr(mv&&Math.floor(t/120)%2?'hero2':'hero1',P.x,P.y-4,2,P.fx<-.1,false,P.dT>0?.6:1);
+ if(!P.dead&&!(P.inv>0&&tick%6<3&&P.dT<=0))actors.push({y:P.y,f:()=>{const mv=Math.hypot(P.vx,P.vy)>.3;if(!drawHero(t,mv))spr(mv&&Math.floor(t/120)%2?'hero2':'hero1',P.x,P.y-4,2,P.fx<-.1,false,P.dT>0?.6:1);
    if(P.atkT>4){const fin=P.step===2,reach=24*(fin?1.3:1),a=Math.atan2(P.fy,P.fx),sw=(12-P.atkT)/8;ctx.strokeStyle=fin?'#f7d24a':'#efe6dc';ctx.lineWidth=Math.max(2,S*(fin?2:1.4));ctx.globalAlpha=.85;ctx.beginPath();
     const a0=P.step===1?a+1.1-2.2*sw:a-1.1+2.2*sw;ctx.arc(X(P.x),Y(P.y-2),reach*S*.8,Math.min(a0,a0+(P.step===1?.9:-.9)),Math.max(a0,a0+(P.step===1?.9:-.9)));ctx.stroke();ctx.globalAlpha=1}}});
  for(const n of NPCS){if(n===NM&&!flags.morgana)continue;if(n===NK&&!flags.kaya)continue;if(phase!=='day'&&(n!==NS||ally))continue;const night=phase!=='day',nx=night?FX+22:n.x,ny=night?FY+24:n.y;
